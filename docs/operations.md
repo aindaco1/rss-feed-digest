@@ -96,7 +96,7 @@ The private delivery service freezes the complete envelope before the first atte
 
 ## Email delivery defaults
 
-The sender uses Worker Core 0.15.0 at immutable Platform commit `60d439b887f1244f82ff232c849d74152b28c776`. Initialize submodules before `npm ci`; CI does the same. The shared helper adds `Auto-Submitted: auto-generated`. Optional `DIGEST_REPLY_TO_EMAIL` is forwarded from a GitHub repository variable; the authored sender and recipient secrets are unchanged. [Testing](testing.md#platform-adoption) owns the current dependency adoption and rollback record.
+The sender uses Worker Core 0.23.0 at immutable Platform commit `1052735303650a97137dfba6f9d95376f1a56f27`. Initialize submodules before `npm ci`; CI does the same. The shared helper adds `Auto-Submitted: auto-generated`. Optional `DIGEST_REPLY_TO_EMAIL` is forwarded from a GitHub repository variable; the authored sender and recipient secrets are unchanged. [Testing](testing.md#platform-adoption) owns the current dependency adoption and rollback record.
 
 A plain-text alternative is derived from the same HTML using the existing HTML utility, preserving text and link destinations. The sender forwards the rendered HTML and subject unchanged. Delivery settings, schedule and idempotency keys are independent of summary evaluation. Deploying source does not trigger a send. Do not retry an already attempted window with changed content under the same key, or manually resend beyond the provider's 24-hour deduplication period without checking history.
 
