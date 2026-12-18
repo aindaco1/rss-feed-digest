@@ -2,13 +2,6 @@ name: Deploy Delivery Worker
 
 on:
   workflow_dispatch:
-    inputs:
-      target:
-        description: Worker environment
-        required: true
-        type: choice
-        options: [staging, production]
-        default: staging
 
 permissions:
   contents: read
@@ -19,6 +12,8 @@ concurrency:
 
 jobs:
   deploy:
+    name: Deploy production
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -33,7 +28,7 @@ jobs:
       - run: npm run check
       - name: Deploy and verify private durable state
         env:
-          DELIVERY_TARGET: ${{ inputs.target }}
+          DELIVERY_TARGET: production
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           DIGEST_STATE_TOKEN: ${{ secrets.DIGEST_STATE_TOKEN }}
