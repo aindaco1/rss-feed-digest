@@ -8,19 +8,15 @@ import { setTimeout as delay } from "node:timers/promises";
 import { deliveryWorkerUrl } from "./delivery-worker-url.js";
 import { createStateClient } from "../src/digest/stateClient.js";
 
-const target = process.env.DELIVERY_TARGET;
-assert(["staging", "production"].includes(target), "Set DELIVERY_TARGET to staging or production");
+// A stale caller must never turn an old preview command into a production deploy.
+assert.equal(process.env.DELIVERY_TARGET, "production", "Explicit production deployment required");
 const names = ["DIGEST_STATE_TOKEN", "RESEND_API_KEY", "DIGEST_FROM_EMAIL", "DIGEST_TO_EMAIL", "GITHUB_DISPATCH_TOKEN"];
 for (const name of [...names, "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"]) {
   assert(process.env[name]?.trim(), `Missing ${name}`);
 }
-const config = JSON.parse(await readFile("wrangler.jsonc", "utf8"));
+const configPath = "wrangler.jsonc";
+const config = JSON.parse(await readFile(configPath, "utf8"));
 assert(/^\d{4}-\d{2}-\d{2}$/.test(config.vars.START_DATE), "Set the first production edition in wrangler.jsonc");
-config.main = resolve(config.main);
-if (target === "staging") {
-  config.name += "-staging";
-  config.triggers.crons = [];
-}
 
 // Verify receipt-read access before deploying; never print provider data or keys.
 const provider = await fetch("https://api.resend.com/emails?limit=1", {
@@ -32,9 +28,7 @@ assert(provider.ok, `Resend email-read verification failed (${provider.status})`
 
 const dir = await mkdtemp(join(tmpdir(), "digest-deploy-"));
 try {
-  const configPath = join(dir, "wrangler.json");
   const secretsPath = join(dir, "secrets.json");
-  await writeFile(configPath, JSON.stringify(config), { mode: 0o600 });
   await writeFile(secretsPath, JSON.stringify(Object.fromEntries(names.map(name => [name, process.env[name]]))), { mode: 0o600 });
   const deploy = spawnSync(resolve("node_modules/.bin/wrangler"), ["deploy", "--config", configPath, "--secrets-file", secretsPath], { stdio: "inherit" });
   assert.equal(deploy.status, 0, "Worker deployment failed");
@@ -64,7 +58,6 @@ assert.equal(duplicate.acquired, false, "Concurrent claims must be rejected");
 // No email payload or alarm is created by this storage-only probe.
 await state(key, "blocked", { owner, reason: "deployment_storage_probe" });
 assert.equal((await state(key, "status")).status, "blocked", "Durable state did not persist");
-console.log(`Verified ${target}: ${url} (authentication, durable writes, concurrent claim protection, provider read access). No email sent.`);
-if (process.env.GITHUB_STEP_SUMMARY) {
-  await appendFile(process.env.GITHUB_STEP_SUMMARY, `Deployed **${target}**: ${url}\n\nVerified authentication, durable storage, concurrent claims, and Resend read access. No email sent.\n`);
-}
+const summary = `Verified production: ${url} (authentication, durable writes, concurrent claim protection, provider read access). No email sent.`;
+console.log(summary);
+if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, summary + "\n");
