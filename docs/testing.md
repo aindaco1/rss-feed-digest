@@ -100,13 +100,9 @@ successful source-excerpt evaluations.
 
 ## Platform adoption
 
-The consumer advances from v0.37.0
-`30b1cf9c1154b6f38e3da34fc7b2ed3b6d312088` (Worker Core 0.14.0, Test Core 0.2.0)
-to released v0.40.0 `60d439b887f1244f82ff232c849d74152b28c776`
-(Worker Core 0.15.0, Test Core 0.3.0), matching opportunity-email's Jev pin.
-The imported email and bounded-response helpers are byte-identical between
-these pins; Worker Core's new Notion entry is not used here. No sibling checkout
-or shared package source is modified.
+The consumer pins Platform 0.72.0 at `1052735303650a97137dfba6f9d95376f1a56f27`
+(Worker Core 0.23.0 and Test Core 0.9.0). The shared Jev judge compares the
+configured decimal margin inclusively. Digest windows and send state remain local.
 
 The gitlink, lockfile, dev dependency, and exact-version assertions move together.
 The gitlink must be staged for the existing `assertConsumerPin` check. To roll
