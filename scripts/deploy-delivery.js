@@ -5,6 +5,7 @@ import { resolve, join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
+import { deliveryWorkerUrl } from "./delivery-worker-url.js";
 import { createStateClient } from "../src/digest/stateClient.js";
 
 const target = process.env.DELIVERY_TARGET;
@@ -29,14 +30,6 @@ const provider = await fetch("https://api.resend.com/emails?limit=1", {
 await provider.body?.cancel();
 assert(provider.ok, `Resend email-read verification failed (${provider.status})`);
 
-const cloudflare = await fetch(`https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/workers/subdomain`, {
-  headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` },
-  signal: AbortSignal.timeout(15_000)
-});
-assert(cloudflare.ok, `Worker subdomain lookup failed (${cloudflare.status})`);
-const { result } = await cloudflare.json();
-assert(result?.subdomain, "Missing workers.dev subdomain");
-const url = `https://${config.name}.${result.subdomain}.workers.dev`;
 const dir = await mkdtemp(join(tmpdir(), "digest-deploy-"));
 try {
   const configPath = join(dir, "wrangler.json");
@@ -49,6 +42,7 @@ try {
   await rm(dir, { recursive: true, force: true });
 }
 
+const url = await deliveryWorkerUrl(config.name, process.env);
 // A newly created workers.dev route may return 404 briefly after upload succeeds.
 let status;
 for (let attempt = 0; attempt < 6; attempt++) {
